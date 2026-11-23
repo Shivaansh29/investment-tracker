@@ -22,6 +22,11 @@ export function SiteFooter() {
           <p className="text-foreground font-medium">Product</p>
           <ul>
             <li>
+              <Link href="/demo" className={linkClass}>
+                Demo
+              </Link>
+            </li>
+            <li>
               <Link href="/signup" className={linkClass}>
                 Create account
               </Link>

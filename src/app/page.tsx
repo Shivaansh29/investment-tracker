@@ -94,13 +94,14 @@ export default function LandingPage() {
                 <Link href="/signup" className={buttonVariants({ size: "xl" })}>
                   Create account
                 </Link>
-                {/* Log in already sits in the header; the second action shows what the product does */}
-                <a href="#story" className={buttonVariants({ variant: "outline", size: "xl" })}>
-                  See how it works
-                </a>
+                {/* Log in already sits in the header; the demo shows the product without an account */}
+                <Link href="/demo" className={buttonVariants({ variant: "outline", size: "xl" })}>
+                  Try the demo
+                </Link>
               </div>
               <p className="text-muted-foreground text-sm">
-                It runs on a sample Indian portfolio today. Adding your own holdings comes next.
+                The demo needs no account. It runs on a sample Indian portfolio, and adding your own
+                holdings comes next.
               </p>
             </div>
           </div>
@@ -218,15 +219,15 @@ export default function LandingPage() {
               Try the dashboard.
             </h2>
             <p className="text-muted-foreground max-w-xl text-lg leading-relaxed">
-              Create a free account and the dashboard opens on the sample portfolio. Adding your own
-              holdings comes next.
+              Open the demo to explore it on the sample portfolio, no account needed. Or create a
+              free account and get the dashboard under your name.
             </p>
             <div className="flex flex-wrap items-center gap-3">
-              <Link href="/signup" className={buttonVariants({ size: "xl" })}>
-                Create account
+              <Link href="/demo" className={buttonVariants({ size: "xl" })}>
+                Open the demo
               </Link>
-              <Link href="/login" className={buttonVariants({ variant: "outline", size: "xl" })}>
-                Log in
+              <Link href="/signup" className={buttonVariants({ variant: "outline", size: "xl" })}>
+                Create account
               </Link>
             </div>
           </div>

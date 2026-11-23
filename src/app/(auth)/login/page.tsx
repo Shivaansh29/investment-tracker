@@ -13,7 +13,8 @@ export default function LoginPage() {
       description="Enter your email and password to open your dashboard."
       footer={
         <>
-          New here? <AuthLink href="/signup">Create an account</AuthLink>
+          New here? <AuthLink href="/signup">Create an account</AuthLink> or{" "}
+          <AuthLink href="/demo">try the demo</AuthLink>
         </>
       }
     >

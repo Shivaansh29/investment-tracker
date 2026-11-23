@@ -8,6 +8,7 @@
 
 ## Features
 
+- 🧪 Demo mode at `/demo`: the full dashboard on a sample portfolio, no account needed
 - 🔐 Sign up and log in; your data is private to your account
 - ➕ Add, edit, and delete holdings across asset types
 - 📊 Dashboard with total invested, current value, and profit/loss
