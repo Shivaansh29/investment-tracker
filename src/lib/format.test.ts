@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  formatHoldingPeriod,
   formatDate,
   formatINR,
   formatINRAxisTick,
@@ -59,5 +60,24 @@ describe("date formatting", () => {
 
   it("returns text that is not a date unchanged", () => {
     expect(formatDate("not a date")).toBe("not a date");
+  });
+});
+
+describe("holding period formatting", () => {
+  const period = (years: number, months: number) => ({ years, months, days: 0 });
+
+  it("spells out years and months, in the singular where needed", () => {
+    expect(formatHoldingPeriod(period(2, 3))).toBe("2 years 3 months");
+    expect(formatHoldingPeriod(period(1, 1))).toBe("1 year 1 month");
+    expect(formatHoldingPeriod(period(1, 0))).toBe("1 year");
+    expect(formatHoldingPeriod(period(0, 5))).toBe("5 months");
+    expect(formatHoldingPeriod(period(0, 0))).toBe("under a month");
+  });
+
+  it("has a short form for tables", () => {
+    expect(formatHoldingPeriod(period(2, 3), "short")).toBe("2y 3m");
+    expect(formatHoldingPeriod(period(1, 0), "short")).toBe("1y");
+    expect(formatHoldingPeriod(period(0, 5), "short")).toBe("5m");
+    expect(formatHoldingPeriod(period(0, 0), "short")).toBe("<1m");
   });
 });

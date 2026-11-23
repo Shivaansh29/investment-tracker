@@ -11,8 +11,14 @@ import {
 } from "motion/react";
 import { shortLabel } from "@/components/holdings/labels";
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
-import { formatINRWhole, formatSignedINR, formatSignedPercent } from "@/lib/format";
+import {
+  formatHoldingPeriod,
+  formatINRWhole,
+  formatSignedINR,
+  formatSignedPercent,
+} from "@/lib/format";
 import type { HoldingMetrics } from "@/lib/portfolio";
+import type { TimedHolding } from "@/lib/returns";
 import { cn } from "@/lib/utils";
 
 /**
@@ -31,7 +37,8 @@ export function ReturnCandles({
   interactive = false,
   className,
 }: {
-  holdings: HoldingMetrics[];
+  /** With a holding period (the dashboard), the read-out also gives the time held and yearly return. */
+  holdings: (HoldingMetrics & Partial<Pick<TimedHolding, "held" | "annualisedPct">>)[];
   progress?: MotionValue<number>;
   growIn?: boolean;
   interactive?: boolean;
@@ -57,7 +64,8 @@ export function ReturnCandles({
             <dt className="sr-only">Holding</dt>
             <dd className="truncate text-lg font-medium">{selected.name}</dd>
             <dd className="text-muted-foreground text-sm tabular-nums">
-              {formatINRWhole(selected.invested)} invested, now{" "}
+              {formatINRWhole(selected.invested)} invested
+              {selected.held && `, ${formatHoldingPeriod(selected.held)} ago`}, now{" "}
               {formatINRWhole(selected.currentValue)}
             </dd>
           </div>
@@ -73,6 +81,8 @@ export function ReturnCandles({
             </dd>
             <dd className="text-muted-foreground text-sm tabular-nums">
               {formatSignedINR(selected.pnl)}
+              {selected.annualisedPct != null &&
+                `, ${formatSignedPercent(selected.annualisedPct)} a year`}
             </dd>
           </div>
         </dl>
@@ -122,7 +132,7 @@ export function ReturnCandles({
                 // Selection follows focus, so it is marked as current rather than pressed. The
                 // label carries the read-out figures, since the read-out is not a live region.
                 aria-current={isSelected ? "true" : undefined}
-                aria-label={`${h.name}: ${formatSignedPercent(h.pnlPct)}, ${formatINRWhole(h.invested)} invested, now ${formatINRWhole(h.currentValue)}`}
+                aria-label={`${h.name}: ${formatSignedPercent(h.pnlPct)}, ${formatINRWhole(h.invested)} invested${h.held ? ` ${formatHoldingPeriod(h.held)} ago` : ""}, now ${formatINRWhole(h.currentValue)}${h.annualisedPct != null ? `, ${formatSignedPercent(h.annualisedPct)} a year` : ""}`}
                 onPointerEnter={() => setSelectedId(h.id)}
                 onFocus={() => setSelectedId(h.id)}
                 onClick={() => setSelectedId(h.id)}

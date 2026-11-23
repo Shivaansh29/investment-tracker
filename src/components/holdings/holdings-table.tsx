@@ -16,8 +16,15 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { formatINR, formatINRWhole, formatSignedINR } from "@/lib/format";
-import type { HoldingMetrics, PortfolioSummary } from "@/lib/portfolio";
+import {
+  formatHoldingPeriod,
+  formatINR,
+  formatINRWhole,
+  formatSignedINR,
+  formatSignedPercent,
+} from "@/lib/format";
+import type { PortfolioSummary } from "@/lib/portfolio";
+import { annualisedReturn, type TimedHolding } from "@/lib/returns";
 import { ASSET_TYPES, ASSET_TYPE_LABELS, type AssetType } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -29,7 +36,9 @@ type SortKey = "name" | "invested" | "currentValue" | "pnl";
 type SortDirection = "asc" | "desc";
 type Sort = { key: SortKey; direction: SortDirection };
 
-type Totals = Pick<PortfolioSummary, "invested" | "currentValue" | "pnl" | "pnlPct">;
+type Totals = Pick<PortfolioSummary, "invested" | "currentValue" | "pnl" | "pnlPct"> & {
+  annualisedPct?: number | null;
+};
 
 /** The order the dashboard hands the rows over in: largest holding first. */
 const DEFAULT_SORT: Sort = { key: "currentValue", direction: "desc" };
@@ -79,9 +88,12 @@ const detail = "text-muted-foreground mt-0.5 text-xs";
 export function HoldingsTable({
   holdings,
   summary,
+  asOf,
 }: {
-  holdings: HoldingMetrics[];
+  holdings: TimedHolding[];
   summary: PortfolioSummary;
+  /** The date the prices belong to, for the yearly return of the totals row. */
+  asOf: string;
 }) {
   const [filter, setFilter] = useState<Filter>("all");
   const [sort, setSort] = useState<Sort>(DEFAULT_SORT);
@@ -112,7 +124,11 @@ export function HoldingsTable({
 
   // With everything showing, the totals are the portfolio summary itself, so
   // they match the figures at the top of the dashboard exactly
-  const totals: Totals = activeFilter === "all" ? summary : totalsOf(filtered);
+  const totals: Totals = {
+    ...(activeFilter === "all" ? summary : totalsOf(filtered)),
+    // Per year across every purchase in view (XIRR), like the overview's figure
+    annualisedPct: annualisedReturn(filtered, asOf),
+  };
   const totalLabel = activeFilter === "all" ? "Total" : `Total, ${ASSET_TYPE_LABELS[activeFilter]}`;
 
   // SORT_OPTIONS lists every column in both directions, so this always finds one
@@ -235,14 +251,14 @@ export function HoldingsTable({
 }
 
 /** Orders two holdings by the chosen column. A negative result puts `a` first. */
-function compareHoldings(a: HoldingMetrics, b: HoldingMetrics, sort: Sort): number {
+function compareHoldings(a: TimedHolding, b: TimedHolding, sort: Sort): number {
   const result =
     sort.key === "name" ? a.name.localeCompare(b.name, "en-IN") : a[sort.key] - b[sort.key];
   return sort.direction === "asc" ? result : -result;
 }
 
 /** Adds up a set of rows the same way summarizePortfolio() in lib/portfolio does. */
-function totalsOf(rows: HoldingMetrics[]): Totals {
+function totalsOf(rows: TimedHolding[]): Totals {
   let invested = 0;
   let currentValue = 0;
   for (const row of rows) {
@@ -304,7 +320,7 @@ function HoldingsGrid({
   onSort,
   onOpen,
 }: {
-  rows: HoldingMetrics[];
+  rows: TimedHolding[];
   totals: Totals;
   totalLabel: string;
   sort: Sort;
@@ -354,6 +370,10 @@ function HoldingsGrid({
                 {displaySymbol(h.symbol) && (
                   <span className="text-muted-foreground">{displaySymbol(h.symbol)}</span>
                 )}
+                <span className="text-muted-foreground whitespace-nowrap">
+                  <span aria-hidden>· </span>held {formatHoldingPeriod(h.held, "short")}
+                  <span className="sr-only"> ({formatHoldingPeriod(h.held)})</span>
+                </span>
               </div>
             </TableCell>
             <TableCell className={num}>
@@ -368,7 +388,7 @@ function HoldingsGrid({
               <p className={detail}>{formatINR(h.currentPrice)} per unit</p>
             </TableCell>
             <TableCell className={num}>
-              <ReturnsCell pnl={h.pnl} pnlPct={h.pnlPct} />
+              <ReturnsCell pnl={h.pnl} pnlPct={h.pnlPct} annualisedPct={h.annualisedPct} />
             </TableCell>
           </TableRow>
         ))}
@@ -379,7 +399,11 @@ function HoldingsGrid({
           <TableCell className={num}>{formatINRWhole(totals.invested)}</TableCell>
           <TableCell className={num}>{formatINRWhole(totals.currentValue)}</TableCell>
           <TableCell className={num}>
-            <ReturnsCell pnl={totals.pnl} pnlPct={totals.pnlPct} />
+            <ReturnsCell
+              pnl={totals.pnl}
+              pnlPct={totals.pnlPct}
+              annualisedPct={totals.annualisedPct}
+            />
           </TableCell>
         </TableRow>
       </TableFooter>
@@ -443,7 +467,7 @@ function HoldingsList({
   totalLabel,
   onOpen,
 }: {
-  rows: HoldingMetrics[];
+  rows: TimedHolding[];
   totals: Totals;
   totalLabel: string;
   onOpen: OpenDetails;
@@ -479,6 +503,10 @@ function HoldingsList({
               <span className="text-muted-foreground">Invested {formatINRWhole(h.invested)}</span>
               <span className="shrink-0 font-medium">{formatSignedINR(h.pnl)}</span>
             </div>
+            <div className="text-muted-foreground flex justify-between gap-3 text-xs tabular-nums">
+              <span>Held {formatHoldingPeriod(h.held)}</span>
+              {h.annualisedPct != null && <PerYear percent={h.annualisedPct} />}
+            </div>
           </li>
         ))}
       </ul>
@@ -494,19 +522,42 @@ function HoldingsList({
         <div className="text-right">
           <p className="font-medium tabular-nums">{formatINRWhole(totals.currentValue)}</p>
           <ChangeBadge amount={totals.pnl} percent={totals.pnlPct} className="mt-1" />
+          {totals.annualisedPct != null && (
+            <p className="mt-1">
+              <PerYear percent={totals.annualisedPct} />
+            </p>
+          )}
         </div>
       </div>
     </div>
   );
 }
 
-/** Profit/loss amount with its % underneath, keeping the column narrow. */
-function ReturnsCell({ pnl, pnlPct }: { pnl: number; pnlPct: number }) {
+/** Profit/loss amount with its % and its yearly rate underneath, keeping the column narrow. */
+function ReturnsCell({
+  pnl,
+  pnlPct,
+  annualisedPct,
+}: {
+  pnl: number;
+  pnlPct: number;
+  annualisedPct?: number | null;
+}) {
   return (
     <div className="flex flex-col items-end gap-1">
       <span className="font-medium">{formatSignedINR(pnl)}</span>
       <ChangeBadge percent={pnlPct} />
+      {annualisedPct != null && <PerYear percent={annualisedPct} />}
     </div>
+  );
+}
+
+/** "+7.43% a year": the yearly rate, kept quieter than the total return above it. */
+function PerYear({ percent }: { percent: number }) {
+  return (
+    <span className="text-muted-foreground text-xs whitespace-nowrap tabular-nums">
+      {formatSignedPercent(percent)} a year
+    </span>
   );
 }
 

@@ -1,6 +1,12 @@
 import { ArrowDownRight, ArrowUpRight } from "lucide-react";
 import type { HoldingMetrics, PortfolioSummary } from "@/lib/portfolio";
-import { formatINRWhole, formatPercent, formatSignedINR, formatSignedPercent } from "@/lib/format";
+import {
+  formatDate,
+  formatINRWhole,
+  formatPercent,
+  formatSignedINR,
+  formatSignedPercent,
+} from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 /**
@@ -53,11 +59,17 @@ export function PortfolioOverview({
   assetTypeCount,
   best,
   worst,
+  annualisedPct = null,
+  since,
 }: {
   summary: PortfolioSummary;
   assetTypeCount: number;
   best: HoldingMetrics | undefined;
   worst: HoldingMetrics | undefined;
+  /** XIRR across every purchase, as a percentage; null hides it (e.g. all under a year). */
+  annualisedPct?: number | null;
+  /** ISO date of the first purchase, for the XIRR caption. */
+  since?: string;
 }) {
   const isGain = summary.pnl >= 0;
   const TrendIcon = isGain ? ArrowUpRight : ArrowDownRight;
@@ -113,6 +125,30 @@ export function PortfolioOverview({
               </span>
             </dd>
           </div>
+
+          {/* The total return took years; this says what it comes to per year, so
+              it can be compared with a deposit rate or an index */}
+          {annualisedPct !== null && (
+            <div>
+              <dt className="text-muted-foreground text-sm">Per year (XIRR)</dt>
+              <dd
+                className={cn(
+                  "mt-1 flex flex-wrap items-baseline gap-x-2 tabular-nums",
+                  annualisedPct >= 0 ? "text-gain" : "text-loss",
+                )}
+              >
+                <span className="type-condensed text-4xl leading-none font-bold sm:text-5xl">
+                  {formatSignedPercent(annualisedPct)}
+                </span>
+                <span className="text-lg font-medium sm:text-xl">a year</span>
+              </dd>
+              {since && (
+                <dd className="text-muted-foreground mt-1.5 text-sm">
+                  Across every purchase since {formatDate(since)}
+                </dd>
+              )}
+            </div>
+          )}
         </dl>
 
         <ValueMeter summary={summary} />

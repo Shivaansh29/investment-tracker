@@ -5,7 +5,8 @@ import { DashboardSkeleton } from "@/components/dashboard/dashboard-skeleton";
 import { DashboardView } from "@/components/dashboard/dashboard-view";
 import { PageTransition } from "@/components/page-transition";
 import { requireUser } from "@/lib/auth";
-import { SAMPLE_HOLDINGS } from "@/lib/sample-data";
+import { formatDate } from "@/lib/format";
+import { SAMPLE_HOLDINGS, SAMPLE_PRICES_AS_OF } from "@/lib/sample-data";
 
 export const metadata: Metadata = { title: "Dashboard · Investment Tracker" };
 
@@ -33,8 +34,9 @@ export default function DashboardPage() {
               </span>
             </div>
             <p className="text-muted-foreground max-w-2xl text-base leading-relaxed">
-              This is an example Indian portfolio with illustrative prices, not live market data.
-              Adding your own holdings comes next.
+              This is an example Indian portfolio with illustrative prices dated{" "}
+              {formatDate(SAMPLE_PRICES_AS_OF)}, not live market data. Returns per year are worked
+              out to that date. Adding your own holdings comes next.
             </p>
           </header>
 
@@ -54,5 +56,5 @@ async function PortfolioDashboard() {
   await requireUser();
 
   // Sample data for now; Milestone 4 swaps this for the signed-in user's holdings.
-  return <DashboardView holdings={SAMPLE_HOLDINGS} />;
+  return <DashboardView holdings={SAMPLE_HOLDINGS} asOf={SAMPLE_PRICES_AS_OF} />;
 }

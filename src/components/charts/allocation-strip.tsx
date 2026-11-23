@@ -3,8 +3,10 @@
 import { useState } from "react";
 import { MotionConfig, motion } from "motion/react";
 import { ASSET_TYPE_COLORS } from "@/components/charts/chart-colors";
+import { TickerValue } from "@/components/charts/ticker-value";
 import { formatINRWhole, formatPercent, formatSignedINR, formatSignedPercent } from "@/lib/format";
 import type { AssetTypeBreakdown } from "@/lib/portfolio";
+import type { AssetType } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 /**
@@ -14,18 +16,37 @@ import { cn } from "@/lib/utils";
  * Two layouts share the same behaviour:
  * - "feature" (landing page): a tall bar with a very large read-out underneath.
  * - "panel" (dashboard): a compact read-out on top, then the bar, then the type buttons.
+ *
+ * Switching type rolls the read-out's figures like a ticker board: upwards when
+ * moving right along the bar, downwards when moving left.
  */
 export function AllocationStrip({
   data,
   variant = "feature",
+  annualised,
 }: {
   data: AssetTypeBreakdown[];
   variant?: "feature" | "panel";
+  /** Yearly return (XIRR) per asset type; when given, the read-out shows it. */
+  annualised?: Partial<Record<AssetType, number | null>>;
 }) {
   const largest = data.reduce((a, b) => (b.allocationPct > a.allocationPct ? b : a), data[0]);
-  const [selectedType, setSelectedType] = useState(largest?.assetType);
+  // The direction is kept with the selection so both change in one update
+  const [{ type: selectedType, direction }, setSelection] = useState({
+    type: largest?.assetType,
+    direction: 1,
+  });
   const selected = data.find((d) => d.assetType === selectedType) ?? largest;
   if (!selected) return null;
+
+  function setSelectedType(type: AssetType) {
+    setSelection((current) => {
+      if (current.type === type) return current;
+      const from = data.findIndex((d) => d.assetType === current.type);
+      const to = data.findIndex((d) => d.assetType === type);
+      return { type, direction: to >= from ? 1 : -1 };
+    });
+  }
 
   const pnl = selected.currentValue - selected.invested;
   const returnPct = selected.invested ? (pnl / selected.invested) * 100 : 0;
@@ -110,7 +131,8 @@ export function AllocationStrip({
     </ul>
   );
 
-  const figures = [
+  const perYear = annualised?.[selected.assetType];
+  const figures: { label: string; value: string; tone?: string; wide?: boolean }[] = [
     { label: "Invested", value: formatINRWhole(selected.invested) },
     { label: "Current value", value: formatINRWhole(selected.currentValue) },
     {
@@ -120,7 +142,18 @@ export function AllocationStrip({
         ? `${formatSignedINR(pnl)} (${formatSignedPercent(returnPct)})`
         : formatSignedPercent(returnPct),
       tone: returnPct >= 0 ? "text-gain" : "text-loss",
+      // On a two-column phone grid the rupee-and-percent figure needs the full row
+      wide: isPanel,
     },
+    ...(perYear != null
+      ? [
+          {
+            label: "Per year (XIRR)",
+            value: `${formatSignedPercent(perYear)} a year`,
+            tone: perYear >= 0 ? "text-gain" : "text-loss",
+          },
+        ]
+      : []),
   ];
 
   const readOut = (
@@ -139,26 +172,34 @@ export function AllocationStrip({
             isPanel ? "text-4xl sm:text-5xl" : "text-6xl sm:text-8xl",
           )}
         >
-          {selected.label}
+          <TickerValue value={selected.label} direction={direction} />
         </p>
         <p className={cn("text-muted-foreground", isPanel ? "mt-2 text-sm" : "mt-3 text-base")}>
-          {formatPercent(selected.allocationPct)} of the{" "}
-          {isPanel ? "portfolio" : "sample portfolio"}
+          <TickerValue
+            value={formatPercent(selected.allocationPct)}
+            direction={direction}
+            className="align-bottom tabular-nums"
+          />{" "}
+          of the {isPanel ? "portfolio" : "sample portfolio"}
         </p>
       </div>
       <dl
         className={cn(
           "grid gap-x-8 gap-y-4 text-sm",
-          isPanel ? "grid-cols-2 lg:grid-cols-3 lg:text-right" : "grid-cols-3 sm:text-right",
+          isPanel
+            ? cn(
+                "grid-cols-2 lg:text-right",
+                figures.length > 3 ? "lg:grid-cols-4" : "lg:grid-cols-3",
+              )
+            : "grid-cols-3 sm:text-right",
         )}
       >
         {figures.map((f) => (
-          <div
-            key={f.label}
-            className={cn(isPanel && f.label === "Return" && "col-span-2 lg:col-span-1")}
-          >
+          <div key={f.label} className={cn(f.wide && "col-span-2 lg:col-span-1")}>
             <dt className="text-muted-foreground">{f.label}</dt>
-            <dd className={cn("mt-1 text-lg font-medium tabular-nums", f.tone)}>{f.value}</dd>
+            <dd className={cn("mt-1 text-lg font-medium tabular-nums", f.tone)}>
+              <TickerValue value={f.value} direction={direction} />
+            </dd>
           </div>
         ))}
       </dl>

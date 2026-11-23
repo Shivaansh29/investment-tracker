@@ -4,7 +4,8 @@ import { PageBackdrop } from "@/components/backdrop/page-backdrop";
 import { DashboardView } from "@/components/dashboard/dashboard-view";
 import { PageTransition } from "@/components/page-transition";
 import { buttonVariants } from "@/components/ui/button";
-import { SAMPLE_HOLDINGS } from "@/lib/sample-data";
+import { formatDate } from "@/lib/format";
+import { SAMPLE_HOLDINGS, SAMPLE_PRICES_AS_OF } from "@/lib/sample-data";
 
 export const metadata: Metadata = {
   title: "Demo · Investment Tracker",
@@ -43,11 +44,11 @@ export default function DemoPage() {
             <p className="text-muted-foreground max-w-2xl text-base leading-relaxed">
               No account needed. This is the real dashboard on an example Indian portfolio: point at
               the charts, filter and sort the holdings, and open any holding for its details. Prices
-              are illustrative, not live market data.
+              are illustrative, dated {formatDate(SAMPLE_PRICES_AS_OF)}, not live market data.
             </p>
           </header>
 
-          <DashboardView holdings={SAMPLE_HOLDINGS} />
+          <DashboardView holdings={SAMPLE_HOLDINGS} asOf={SAMPLE_PRICES_AS_OF} />
 
           <section
             aria-labelledby="demo-next-heading"

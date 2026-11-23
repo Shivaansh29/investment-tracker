@@ -81,3 +81,23 @@ export function formatDate(isoDate: string): string {
   if (Number.isNaN(date.getTime())) return isoDate;
   return shortDate.format(date);
 }
+
+/**
+ * How long something has been held: "2 years 3 months", "1 year", "5 months".
+ * The short form ("2y 3m") is for table cells.
+ */
+export function formatHoldingPeriod(
+  period: { years: number; months: number },
+  style: "long" | "short" = "long",
+): string {
+  const { years, months } = period;
+  if (style === "short") {
+    if (years === 0 && months === 0) return "<1m";
+    return [years && `${years}y`, months && `${months}m`].filter(Boolean).join(" ");
+  }
+  if (years === 0 && months === 0) return "under a month";
+  const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+  return [years && plural(years, "year"), months && plural(months, "month")]
+    .filter(Boolean)
+    .join(" ");
+}

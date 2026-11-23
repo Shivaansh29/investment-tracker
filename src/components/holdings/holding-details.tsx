@@ -6,13 +6,14 @@ import { X } from "lucide-react";
 import { AssetTypePill } from "@/components/holdings/asset-type-pill";
 import {
   formatDate,
+  formatHoldingPeriod,
   formatINR,
   formatINRWhole,
   formatPercent,
   formatSignedINR,
   formatSignedPercent,
 } from "@/lib/format";
-import type { HoldingMetrics } from "@/lib/portfolio";
+import type { TimedHolding } from "@/lib/returns";
 import { cn } from "@/lib/utils";
 
 /**
@@ -29,7 +30,7 @@ export function HoldingDetails({
   returnFocusRef,
 }: {
   /** The holding to show. Undefined until a row has been opened for the first time. */
-  holding: HoldingMetrics | undefined;
+  holding: TimedHolding | undefined;
   /** Current value of the whole portfolio, for the "share of portfolio" fact. */
   portfolioValue: number;
   open: boolean;
@@ -71,7 +72,7 @@ function DetailsContent({
   holding,
   portfolioValue,
 }: {
-  holding: HoldingMetrics;
+  holding: TimedHolding;
   portfolioValue: number;
 }) {
   const isGain = holding.pnl >= 0;
@@ -86,6 +87,7 @@ function DetailsContent({
     { label: "Current value", value: formatINRWhole(holding.currentValue) },
     { label: "Share of portfolio", value: formatPercent(shareOfPortfolio) },
     { label: "Bought on", value: formatDate(holding.buyDate) },
+    { label: "Held for", value: formatHoldingPeriod(holding.held) },
   ];
 
   return (
@@ -131,6 +133,20 @@ function DetailsContent({
           <span className="text-muted-foreground">
             on {formatINRWhole(holding.invested)} invested
           </span>
+        </p>
+        {/* The total took this long to build up; the yearly rate puts it on the
+            same footing as a deposit rate. Under a year it is left out. */}
+        <p className="text-muted-foreground mt-1 text-sm tabular-nums">
+          {holding.annualisedPct != null ? (
+            <>
+              <span className="text-foreground font-medium">
+                {formatSignedPercent(holding.annualisedPct)} a year
+              </span>{" "}
+              over {formatHoldingPeriod(holding.held)} (CAGR)
+            </>
+          ) : (
+            <>Held {formatHoldingPeriod(holding.held)}, so not shown as a yearly rate</>
+          )}
         </p>
       </div>
 
