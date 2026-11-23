@@ -112,6 +112,8 @@ export type TimedHolding = HoldingMetrics & {
   held: HoldingPeriod;
   /** CAGR as a percentage, or null if held under a year. */
   annualisedPct: number | null;
+  /** No current price: valued at cost, so it has no return to show. */
+  unpriced?: boolean;
 };
 
 /** A holding's metrics plus how long it has been held and its yearly return. */
@@ -122,4 +124,20 @@ export function withHoldingPeriod(holding: HoldingMetrics, asOf: string): TimedH
     held,
     annualisedPct: cagr(holding.invested, holding.currentValue, held.days),
   };
+}
+
+/**
+ * Yearly return (XIRR) from real dated cash flows: money in negative, money out
+ * positive, plus what it is all worth on `asOf`. Null when there is nothing to go on,
+ * or when the oldest flow is under a year old (annualising exaggerates short spans).
+ */
+export function annualisedFromFlows(
+  flows: CashFlow[],
+  valueNow: number,
+  asOf: string,
+): number | null {
+  if (flows.length === 0) return null;
+  const oldest = Math.max(...flows.map((f) => daysBetween(f.date, asOf)));
+  if (oldest < DAYS_PER_YEAR) return null;
+  return xirr([...flows, { date: asOf, amount: valueNow }]);
 }

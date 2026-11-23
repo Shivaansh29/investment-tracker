@@ -2,7 +2,9 @@
 
 import { displaySymbol } from "@/components/holdings/labels";
 import { Dialog } from "@base-ui/react/dialog";
-import { X } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, X } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
 import { AssetTypePill } from "@/components/holdings/asset-type-pill";
 import {
   formatDate,
@@ -28,6 +30,7 @@ export function HoldingDetails({
   open,
   onOpenChange,
   returnFocusRef,
+  href,
 }: {
   /** The holding to show. Undefined until a row has been opened for the first time. */
   holding: TimedHolding | undefined;
@@ -37,6 +40,8 @@ export function HoldingDetails({
   onOpenChange: (open: boolean) => void;
   /** The element that should get focus back when the panel closes. */
   returnFocusRef: React.RefObject<HTMLElement | null>;
+  /** The holding's own page, for real holdings (not the demo). */
+  href?: string;
 }) {
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
@@ -61,7 +66,9 @@ export function HoldingDetails({
             "sm:data-ending-style:translate-x-full sm:data-starting-style:translate-x-full",
           )}
         >
-          {holding && <DetailsContent holding={holding} portfolioValue={portfolioValue} />}
+          {holding && (
+            <DetailsContent holding={holding} portfolioValue={portfolioValue} href={href} />
+          )}
         </Dialog.Popup>
       </Dialog.Portal>
     </Dialog.Root>
@@ -71,9 +78,11 @@ export function HoldingDetails({
 function DetailsContent({
   holding,
   portfolioValue,
+  href,
 }: {
   holding: TimedHolding;
   portfolioValue: number;
+  href?: string;
 }) {
   const isGain = holding.pnl >= 0;
   // Guard the division: an empty or worthless portfolio has no shares to speak of
@@ -114,6 +123,15 @@ function DetailsContent({
             <span className="text-muted-foreground">{displaySymbol(holding.symbol)}</span>
           )}
         </Dialog.Description>
+        {href && (
+          <Link
+            href={href}
+            className={buttonVariants({ variant: "outline", size: "lg", className: "mt-2 h-10" })}
+          >
+            Transactions, edit and delete
+            <ArrowRight aria-hidden />
+          </Link>
+        )}
       </div>
 
       <div className="border-line border-t px-5 py-6 sm:px-6">

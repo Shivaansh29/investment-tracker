@@ -41,7 +41,10 @@ Open http://localhost:3000.
 **Supabase setup:** create a free project at [supabase.com](https://supabase.com), copy its URL and
 publishable key into `.env.local` (Connect → App Frameworks → Next.js), and under
 Authentication → URL Configuration add `http://localhost:3000/**` to the Redirect URLs so
-confirmation emails link back to your local app.
+confirmation emails link back to your local app. Then, in the Supabase SQL Editor, run
+`supabase/migrations/20261123120000_investments.sql` once to create the investment tables, and
+optionally `supabase/tests/investments_rls_test.sql` to check that users can only reach their own
+records (it rolls back, so it leaves nothing behind).
 
 | Script              | What it does               |
 | ------------------- | -------------------------- |
@@ -56,7 +59,8 @@ confirmation emails link back to your local app.
 - [x] Project setup, CI pipeline
 - [x] Dashboard with charts (sample data)
 - [x] Authentication (Supabase email + password, protected dashboard)
-- [ ] Holdings CRUD backed by PostgreSQL
+- [x] Investments backed by PostgreSQL: add by hand, describe in words, or import a CAS or
+      broker statement PDF, with review, duplicate checks and import history
 - [ ] Deploy to Vercel, demo account
 - [ ] Live NSE/BSE and mutual fund prices
-- [ ] XIRR returns, CSV import, portfolio history chart
+- [x] XIRR returns and money-put-in-over-time chart

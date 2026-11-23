@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  annualisedFromFlows,
   annualisedReturn,
   cagr,
   daysBetween,
@@ -150,5 +151,27 @@ describe("sample portfolio", () => {
     expect(rate).not.toBeNull();
     expect(rate!).toBeGreaterThan(0);
     expect(rate!).toBeLessThan(18.47); // less than the total return, which took years
+  });
+});
+
+describe("annualisedFromFlows", () => {
+  it("annualises real buys and sells against today's value", () => {
+    // 1000 in, 500 back a year later, worth 660 a year after that: 10% a year
+    const rate = annualisedFromFlows(
+      [
+        { date: "2023-01-01", amount: -1000 },
+        { date: "2024-01-01", amount: 500 },
+      ],
+      660,
+      "2025-01-01",
+    );
+    expect(rate).toBeCloseTo(10, 0);
+  });
+
+  it("is not given under a year, or with no flows", () => {
+    expect(
+      annualisedFromFlows([{ date: "2025-06-01", amount: -100 }], 110, "2026-01-01"),
+    ).toBeNull();
+    expect(annualisedFromFlows([], 110, "2026-01-01")).toBeNull();
   });
 });

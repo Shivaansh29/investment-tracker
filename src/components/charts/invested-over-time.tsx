@@ -5,7 +5,7 @@ import { MotionConfig, motion, useInView } from "motion/react";
 import { ASSET_TYPE_COLORS } from "@/components/charts/chart-colors";
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 import { formatDate, formatINRAxisTick, formatINRWhole, formatSignedINR } from "@/lib/format";
-import type { HoldingMetrics } from "@/lib/portfolio";
+import type { AssetType } from "@/lib/types";
 import { daysBetween } from "@/lib/returns";
 import { cn } from "@/lib/utils";
 
@@ -29,13 +29,22 @@ type Step = {
   added: number;
   /** All money put in up to and including this date. */
   total: number;
-  purchases: Pick<HoldingMetrics, "id" | "name" | "assetType" | "invested">[];
+  purchases: Purchase[];
 };
 
 const NOW = "now";
 const WIPE_SECONDS = 1.4;
 
-function buildSteps(holdings: HoldingMetrics[]): Step[] {
+/** Money put in (positive) or taken out by a sale (negative) on one date. */
+export type Purchase = {
+  id: string;
+  name: string;
+  assetType: AssetType;
+  buyDate: string;
+  invested: number;
+};
+
+function buildSteps(holdings: Purchase[]): Step[] {
   const byDate = new Map<string, Step["purchases"]>();
   for (const h of holdings) {
     byDate.set(h.buyDate, [...(byDate.get(h.buyDate) ?? []), h]);
@@ -67,7 +76,7 @@ export function InvestedOverTime({
   asOf,
   currentValue,
 }: {
-  holdings: HoldingMetrics[];
+  holdings: Purchase[];
   /** The date the prices belong to: the right-hand end of the chart. */
   asOf: string;
   /** What everything is worth on `asOf`. */
@@ -116,7 +125,7 @@ export function InvestedOverTime({
   // How far along the wipe each point is reached, so its dot appears with the line
   const delayAt = (date: string) => (reduceMotion ? 0 : (WIPE_SECONDS * x(date)) / 100);
 
-  const summary = `Money put in rose from ${formatINRWhole(first.added)} on ${formatDate(first.date)} to ${formatINRWhole(invested)} by ${formatDate(last.date)}, over ${steps.length} purchases. On ${formatDate(asOf)} it was worth ${formatINRWhole(currentValue)}.`;
+  const summary = `Money put in rose from ${formatINRWhole(first.added)} on ${formatDate(first.date)} to ${formatINRWhole(invested)} by ${formatDate(last.date)}, over ${steps.length} ${steps.length === 1 ? "date" : "dates"}. On ${formatDate(asOf)} it was worth ${formatINRWhole(currentValue)}.`;
 
   return (
     // reducedMotion="user": the dots appear without popping in for visitors who ask for less motion
@@ -132,7 +141,8 @@ export function InvestedOverTime({
                   {pick.purchases.map((p) => p.name).join(", ")}
                 </dd>
                 <dd className="text-muted-foreground text-sm tabular-nums">
-                  {formatDate(pick.date)}, {formatINRWhole(pick.added)} put in
+                  {formatDate(pick.date)}, {formatINRWhole(Math.abs(pick.added))}{" "}
+                  {pick.added < 0 ? "taken out" : "put in"}
                 </dd>
               </div>
               <div className="text-right">
@@ -244,7 +254,7 @@ export function InvestedOverTime({
                 selected={isSelected}
                 shown={shown}
                 delay={delayAt(s.date)}
-                label={`${formatDate(s.date)}: ${names}, ${formatINRWhole(s.added)} put in, ${formatINRWhole(s.total)} in total`}
+                label={`${formatDate(s.date)}: ${names}, ${formatINRWhole(Math.abs(s.added))} ${s.added < 0 ? "taken out" : "put in"}, ${formatINRWhole(s.total)} in total`}
                 onSelect={() => setSelected(s.date)}
               />
             );

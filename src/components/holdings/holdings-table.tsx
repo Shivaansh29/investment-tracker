@@ -24,7 +24,12 @@ import {
   formatSignedPercent,
 } from "@/lib/format";
 import type { PortfolioSummary } from "@/lib/portfolio";
-import { annualisedReturn, type TimedHolding } from "@/lib/returns";
+import {
+  annualisedFromFlows,
+  annualisedReturn,
+  type CashFlow,
+  type TimedHolding,
+} from "@/lib/returns";
 import { ASSET_TYPES, ASSET_TYPE_LABELS, type AssetType } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -89,11 +94,17 @@ export function HoldingsTable({
   holdings,
   summary,
   asOf,
+  detailsBase,
+  flows,
 }: {
   holdings: TimedHolding[];
   summary: PortfolioSummary;
   /** The date the prices belong to, for the yearly return of the totals row. */
   asOf: string;
+  /** When set, the details sheet links to `${detailsBase}${id}`, the holding's own page. */
+  detailsBase?: string;
+  /** Each holding's real dated buys and sells, for the totals' yearly return. */
+  flows?: Record<string, CashFlow[]>;
 }) {
   const [filter, setFilter] = useState<Filter>("all");
   const [sort, setSort] = useState<Sort>(DEFAULT_SORT);
@@ -127,7 +138,13 @@ export function HoldingsTable({
   const totals: Totals = {
     ...(activeFilter === "all" ? summary : totalsOf(filtered)),
     // Per year across every purchase in view (XIRR), like the overview's figure
-    annualisedPct: annualisedReturn(filtered, asOf),
+    annualisedPct: flows
+      ? annualisedFromFlows(
+          filtered.flatMap((h) => flows[h.id] ?? []),
+          filtered.reduce((n, h) => n + h.currentValue, 0),
+          asOf,
+        )
+      : annualisedReturn(filtered, asOf),
   };
   const totalLabel = activeFilter === "all" ? "Total" : `Total, ${ASSET_TYPE_LABELS[activeFilter]}`;
 
@@ -245,6 +262,7 @@ export function HoldingsTable({
         open={detailsOpen && detailsHolding !== undefined}
         onOpenChange={setDetailsOpen}
         returnFocusRef={detailsTriggerRef}
+        href={detailsBase && detailsHolding ? `${detailsBase}${detailsHolding.id}` : undefined}
       />
     </div>
   );
@@ -388,7 +406,11 @@ function HoldingsGrid({
               <p className={detail}>{formatINR(h.currentPrice)} per unit</p>
             </TableCell>
             <TableCell className={num}>
-              <ReturnsCell pnl={h.pnl} pnlPct={h.pnlPct} annualisedPct={h.annualisedPct} />
+              {h.unpriced ? (
+                <NoPrice />
+              ) : (
+                <ReturnsCell pnl={h.pnl} pnlPct={h.pnlPct} annualisedPct={h.annualisedPct} />
+              )}
             </TableCell>
           </TableRow>
         ))}
@@ -497,11 +519,13 @@ function HoldingsList({
                   <span className="text-muted-foreground truncate">{displaySymbol(h.symbol)}</span>
                 )}
               </div>
-              <ChangeBadge percent={h.pnlPct} className="shrink-0" />
+              {h.unpriced ? <NoPrice /> : <ChangeBadge percent={h.pnlPct} className="shrink-0" />}
             </div>
             <div className="flex justify-between gap-3 text-sm tabular-nums">
               <span className="text-muted-foreground">Invested {formatINRWhole(h.invested)}</span>
-              <span className="shrink-0 font-medium">{formatSignedINR(h.pnl)}</span>
+              <span className="shrink-0 font-medium">
+                {h.unpriced ? "—" : formatSignedINR(h.pnl)}
+              </span>
             </div>
             <div className="text-muted-foreground flex justify-between gap-3 text-xs tabular-nums">
               <span>Held {formatHoldingPeriod(h.held)}</span>
@@ -550,6 +574,11 @@ function ReturnsCell({
       {annualisedPct != null && <PerYear percent={annualisedPct} />}
     </div>
   );
+}
+
+/** Shown instead of a return for a holding with no current price. */
+function NoPrice() {
+  return <span className="text-muted-foreground shrink-0 text-xs">No price yet, at cost</span>;
 }
 
 /** "+7.43% a year": the yearly rate, kept quieter than the total return above it. */
