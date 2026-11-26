@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getSupabaseEnv } from "./env";
 
 /** Pages that require a signed-in user. */
-const PROTECTED_PREFIXES = ["/dashboard"];
+const PROTECTED_PREFIXES = ["/dashboard", "/investments", "/import"];
 /** Pages a signed-in user has no reason to see. */
 const AUTH_PAGES = ["/login", "/signup"];
 

@@ -106,3 +106,11 @@ export const SAMPLE_HOLDINGS: Holding[] = [
     buyDate: "2024-04-01",
   },
 ];
+
+/**
+ * The date the sample prices stand for. Holding periods and yearly returns are
+ * worked out to this date (not today), so they stay the same on every visit;
+ * live prices will bring their own date. It fits the prices: the 7.1% fixed
+ * deposit above has grown from ₹1,00,000 to ₹1,10,650 by then, about 7% a year.
+ */
+export const SAMPLE_PRICES_AS_OF = "2025-09-30";

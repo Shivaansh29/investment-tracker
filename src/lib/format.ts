@@ -64,3 +64,40 @@ export function formatSignedPercent(value: number): string {
 export function formatPercent(value: number, digits = 1): string {
   return `${value.toFixed(digits)}%`;
 }
+
+const shortDate = new Intl.DateTimeFormat("en-IN", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  // An ISO date has no time zone. Reading and printing it in UTC means the
+  // day never shifts, wherever the server or the visitor's browser is.
+  timeZone: "UTC",
+});
+
+/** 12 Jun 2023, from an ISO date such as "2023-06-12". */
+export function formatDate(isoDate: string): string {
+  const date = new Date(isoDate);
+  // A value that is not a date is shown as it came, rather than crashing the page
+  if (Number.isNaN(date.getTime())) return isoDate;
+  return shortDate.format(date);
+}
+
+/**
+ * How long something has been held: "2 years 3 months", "1 year", "5 months".
+ * The short form ("2y 3m") is for table cells.
+ */
+export function formatHoldingPeriod(
+  period: { years: number; months: number },
+  style: "long" | "short" = "long",
+): string {
+  const { years, months } = period;
+  if (style === "short") {
+    if (years === 0 && months === 0) return "<1m";
+    return [years && `${years}y`, months && `${months}m`].filter(Boolean).join(" ");
+  }
+  if (years === 0 && months === 0) return "under a month";
+  const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+  return [years && plural(years, "year"), months && plural(months, "month")]
+    .filter(Boolean)
+    .join(" ");
+}

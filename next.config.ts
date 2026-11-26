@@ -4,10 +4,12 @@ const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
-  // No landing page yet (Milestone 5): send "/" to the dashboard. The proxy then
-  // sends signed-out visitors on to /login.
-  redirects() {
-    return [{ source: "/", destination: "/dashboard", permanent: false }];
+  experimental: {
+    serverActions: {
+      // Statement PDFs are uploaded to a Server Action: up to 10 MB, plus room for
+      // the form encoding around the file
+      bodySizeLimit: "11mb",
+    },
   },
   turbopack: {
     rules: {
